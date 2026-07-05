@@ -444,6 +444,27 @@ const commands = [
     .toJSON(),
 
   new SlashCommandBuilder()
+    .setName("gerarpagamento")
+    .setDescription("Gera um PIX com valor personalizado")
+    .addNumberOption(o =>
+      o.setName("valor")
+       .setDescription("Valor em reais (ex: 15.90)")
+       .setRequired(true)
+       .setMinValue(1)
+    )
+    .addStringOption(o =>
+      o.setName("descricao")
+       .setDescription("Descrição do pagamento (opcional)")
+       .setRequired(false)
+    )
+    .addUserOption(o =>
+      o.setName("usuario")
+       .setDescription("Usuário que vai pagar (opcional, padrão: você mesmo)")
+       .setRequired(false)
+    )
+    .toJSON(),
+
+  new SlashCommandBuilder()
     .setName("produto")
     .setDescription("Gerencia produtos da loja")
     .addSubcommand(sub =>
@@ -590,6 +611,118 @@ client.on("interactionCreate", async interaction => {
     });
 
     return; // resposta já tratada dentro de iniciarCompraPix
+  }
+
+  // ── /gerarpagamento ───────────────────────────────────────
+  if (interaction.isChatInputCommand() && interaction.commandName === "gerarpagamento") {
+    if (!isAdmin(interaction.member))
+      return interaction.reply({ content: M.onlyAdmin, ephemeral: true });
+
+    const valor     = interaction.options.getNumber("valor");
+    const descricao = interaction.options.getString("descricao") || `Pagamento ${S.name}`;
+    const alvo      = interaction.options.getUser("usuario") || interaction.user;
+
+    await interaction.deferReply({ ephemeral: true });
+
+    // Gera a cobrança
+    let cobranca;
+    try {
+      cobranca = await pc.criarCobranca({
+        valueCents:  Math.round(valor * 100),
+        description: descricao,
+        externalId:  alvo.id,
+      });
+    } catch (err) {
+      return interaction.editReply({
+        embeds: [new EmbedBuilder()
+          .setDescription(`❌ Erro ao gerar PIX: ${err.message}`)
+          .setColor(C.error)],
+      });
+    }
+
+    const expira    = new Date(cobranca.expiresAt);
+    const expiraStr = expira.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const temQR     = cobranca.pix.qrCodeImage && cobranca.pix.qrCodeImage !== "null";
+    const valorFmt  = valor.toFixed(2).replace(".", ",");
+
+    const pixEmbed = new EmbedBuilder()
+      .setTitle(`💳 Pagamento PIX — R$ ${valorFmt}`)
+      .setDescription(
+        `**Descrição:** ${descricao}\n` +
+        `**Para:** ${alvo}\n\n` +
+        `**PIX Copia e Cola:**\n\`\`\`\n${cobranca.pix.brCode}\n\`\`\`\n\n` +
+        (temQR
+          ? `⏰ Expira às **${expiraStr}** — escaneie o QR Code ou use o código acima.`
+          : `⏰ Expira às **${expiraStr}** — cole o código acima no seu app do banco (PIX → Copia e Cola).`)
+      )
+      .setColor(C.primary)
+      .setFooter({ text: `${S.name} • Aguardando pagamento...` });
+
+    if (temQR) pixEmbed.setImage(cobranca.pix.qrCodeImage);
+
+    // Tenta enviar na DM do alvo
+    let enviouDM = false;
+    if (alvo.id !== interaction.user.id) {
+      try {
+        const dm = await alvo.createDM();
+        await dm.send({ embeds: [pixEmbed] });
+        enviouDM = true;
+      } catch { /* DM fechada, mostra no ephemeral */ }
+    }
+
+    await interaction.editReply({
+      embeds: [
+        new EmbedBuilder()
+          .setDescription(
+            enviouDM
+              ? `✅ PIX de **R$ ${valorFmt}** enviado na DM de ${alvo}!`
+              : `✅ PIX de **R$ ${valorFmt}** gerado!`
+          )
+          .setColor(C.info),
+        ...(enviouDM ? [] : [pixEmbed]),
+      ],
+    });
+
+    // Aguarda confirmação em background
+    pc.aguardarPagamento(cobranca.paymentId).then(async resultado => {
+      if (!resultado.paid) return;
+
+      // Log no canal de logs
+      const logCh = ID.logChannel
+        ? await client.channels.fetch(ID.logChannel).catch(() => null)
+        : null;
+
+      if (logCh) {
+        await logCh.send({
+          embeds: [new EmbedBuilder()
+            .setTitle(`✅ Pagamento Confirmado — R$ ${valorFmt}`)
+            .addFields(
+              { name: "👤 Pagador",     value: `${alvo.tag} (\`${alvo.id}\`)`, inline: true },
+              { name: "💰 Valor",       value: `R$ ${valorFmt}`,               inline: true },
+              { name: "📝 Descrição",   value: descricao,                       inline: true },
+              { name: "🔖 Payment ID",  value: `\`${cobranca.paymentId}\`` },
+            )
+            .setColor(C.success)
+            .setFooter({ text: S.footerText })
+            .setTimestamp()],
+        }).catch(() => {});
+      }
+
+      // Notifica na DM do alvo
+      try {
+        const dm = await alvo.createDM();
+        await dm.send({
+          embeds: [new EmbedBuilder()
+            .setTitle("✅ Pagamento Confirmado!")
+            .setDescription(`Seu pagamento de **R$ ${valorFmt}** foi recebido com sucesso!\n\n📝 ${descricao}`)
+            .setColor(C.success)
+            .setFooter({ text: S.footerText })],
+        });
+      } catch { /* DM fechada */ }
+
+    }).catch(() => {});
+
+    return;
   }
 
   // ── /produto ──────────────────────────────────────────────
