@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: select-store-bot
+    runtime: node
+    buildCommand: npm install
+    startCommand: node index.js
+    envVars:
+      - key: TOKEN
+        sync: false
+      - key: PURINCASH_KEY
+        sync: false
