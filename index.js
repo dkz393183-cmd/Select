@@ -168,17 +168,23 @@ function buildSelectEmbed() {
 function buildPixEmbed(prod, cobranca) {
   const expira = new Date(cobranca.expiresAt);
   const expiraStr = expira.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const temQR = cobranca.pix.qrCodeImage && cobranca.pix.qrCodeImage !== "null";
 
-  return new EmbedBuilder()
+  const embed = new EmbedBuilder()
     .setTitle(`💳 Pagamento PIX — ${prod.name}`)
     .setDescription(
       `**Valor:** \`R$ ${prod.price}\`\n\n` +
       `**PIX Copia e Cola:**\n\`\`\`\n${cobranca.pix.brCode}\n\`\`\`\n\n` +
-      `⏰ Expira às **${expiraStr}** — escaneie o QR Code abaixo ou use o código acima.`
+      (temQR
+        ? `⏰ Expira às **${expiraStr}** — escaneie o QR Code abaixo ou use o código acima.`
+        : `⏰ Expira às **${expiraStr}** — copie o código acima e cole no seu app do banco (PIX → Copia e Cola).`)
     )
     .setColor(C.primary)
-    .setImage(cobranca.pix.qrCodeImage || null)
     .setFooter({ text: `${S.name} • Aguardando pagamento...` });
+
+  if (temQR) embed.setImage(cobranca.pix.qrCodeImage);
+
+  return embed;
 }
 
 // ════════════════════════════════════════════════════════════
@@ -486,48 +492,6 @@ const commands = [
   new SlashCommandBuilder()
     .setName("estoque")
     .setDescription("Gerencia o estoque dos produtos")
-    .addSubcommand(sub =>
-      sub.setName("preco")
-        .setDescription("Altera o preço de um produto")
-        .addStringOption(o =>
-          o.setName("produto").setDescription("Produto").setRequired(true)
-           .addChoices(...cfg.PRODUCTS.map(p => ({ name: p.name, value: p.id })))
-        )
-        .addStringOption(o =>
-          o.setName("valor").setDescription("Novo preço (ex: 3,50)").setRequired(true)
-        )
-    )
-    .addSubcommand(sub =>
-      sub.setName("nome")
-        .setDescription("Altera o nome de um produto")
-        .addStringOption(o =>
-          o.setName("produto").setDescription("Produto").setRequired(true)
-           .addChoices(...cfg.PRODUCTS.map(p => ({ name: p.name, value: p.id })))
-        )
-        .addStringOption(o =>
-          o.setName("valor").setDescription("Novo nome").setRequired(true)
-        )
-    )
-    .addSubcommand(sub =>
-      sub.setName("banner")
-        .setDescription("Altera o banner/imagem de um produto")
-        .addStringOption(o =>
-          o.setName("produto").setDescription("Produto").setRequired(true)
-           .addChoices(...cfg.PRODUCTS.map(p => ({ name: p.name, value: p.id })))
-        )
-        .addStringOption(o =>
-          o.setName("url").setDescription("URL da nova imagem/GIF").setRequired(true)
-        )
-    )
-    .addSubcommand(sub =>
-      sub.setName("info")
-        .setDescription("Vê as informações de um produto")
-        .addStringOption(o =>
-          o.setName("produto").setDescription("Produto").setRequired(true)
-           .addChoices(...cfg.PRODUCTS.map(p => ({ name: p.name, value: p.id })))
-        )
-    )
-    .toJSON(),
     .addSubcommand(sub =>
       sub.setName("add")
         .setDescription("Adiciona itens ao estoque (separados por vírgula)")
