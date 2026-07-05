@@ -237,7 +237,7 @@ function buildProductMenu() {
   return new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
       .setCustomId("select_product")
-      .setPlaceholder(`${MN.placeholderEmoji}  ${MN.placeholder}`)
+      .setPlaceholder(MN.placeholder)
       .addOptions(options)
   );
 }
@@ -438,8 +438,96 @@ const commands = [
     .toJSON(),
 
   new SlashCommandBuilder()
+    .setName("produto")
+    .setDescription("Gerencia produtos da loja")
+    .addSubcommand(sub =>
+      sub.setName("preco")
+        .setDescription("Altera o preço de um produto")
+        .addStringOption(o =>
+          o.setName("produto").setDescription("Produto").setRequired(true)
+           .addChoices(...cfg.PRODUCTS.map(p => ({ name: p.name, value: p.id })))
+        )
+        .addStringOption(o =>
+          o.setName("valor").setDescription("Novo preço (ex: 3,50)").setRequired(true)
+        )
+    )
+    .addSubcommand(sub =>
+      sub.setName("nome")
+        .setDescription("Altera o nome de um produto")
+        .addStringOption(o =>
+          o.setName("produto").setDescription("Produto").setRequired(true)
+           .addChoices(...cfg.PRODUCTS.map(p => ({ name: p.name, value: p.id })))
+        )
+        .addStringOption(o =>
+          o.setName("valor").setDescription("Novo nome").setRequired(true)
+        )
+    )
+    .addSubcommand(sub =>
+      sub.setName("banner")
+        .setDescription("Altera o banner/imagem de um produto")
+        .addStringOption(o =>
+          o.setName("produto").setDescription("Produto").setRequired(true)
+           .addChoices(...cfg.PRODUCTS.map(p => ({ name: p.name, value: p.id })))
+        )
+        .addStringOption(o =>
+          o.setName("url").setDescription("URL da nova imagem/GIF").setRequired(true)
+        )
+    )
+    .addSubcommand(sub =>
+      sub.setName("info")
+        .setDescription("Vê as informações de um produto")
+        .addStringOption(o =>
+          o.setName("produto").setDescription("Produto").setRequired(true)
+           .addChoices(...cfg.PRODUCTS.map(p => ({ name: p.name, value: p.id })))
+        )
+    )
+    .toJSON(),
+
+  new SlashCommandBuilder()
     .setName("estoque")
     .setDescription("Gerencia o estoque dos produtos")
+    .addSubcommand(sub =>
+      sub.setName("preco")
+        .setDescription("Altera o preço de um produto")
+        .addStringOption(o =>
+          o.setName("produto").setDescription("Produto").setRequired(true)
+           .addChoices(...cfg.PRODUCTS.map(p => ({ name: p.name, value: p.id })))
+        )
+        .addStringOption(o =>
+          o.setName("valor").setDescription("Novo preço (ex: 3,50)").setRequired(true)
+        )
+    )
+    .addSubcommand(sub =>
+      sub.setName("nome")
+        .setDescription("Altera o nome de um produto")
+        .addStringOption(o =>
+          o.setName("produto").setDescription("Produto").setRequired(true)
+           .addChoices(...cfg.PRODUCTS.map(p => ({ name: p.name, value: p.id })))
+        )
+        .addStringOption(o =>
+          o.setName("valor").setDescription("Novo nome").setRequired(true)
+        )
+    )
+    .addSubcommand(sub =>
+      sub.setName("banner")
+        .setDescription("Altera o banner/imagem de um produto")
+        .addStringOption(o =>
+          o.setName("produto").setDescription("Produto").setRequired(true)
+           .addChoices(...cfg.PRODUCTS.map(p => ({ name: p.name, value: p.id })))
+        )
+        .addStringOption(o =>
+          o.setName("url").setDescription("URL da nova imagem/GIF").setRequired(true)
+        )
+    )
+    .addSubcommand(sub =>
+      sub.setName("info")
+        .setDescription("Vê as informações de um produto")
+        .addStringOption(o =>
+          o.setName("produto").setDescription("Produto").setRequired(true)
+           .addChoices(...cfg.PRODUCTS.map(p => ({ name: p.name, value: p.id })))
+        )
+    )
+    .toJSON(),
     .addSubcommand(sub =>
       sub.setName("add")
         .setDescription("Adiciona itens ao estoque (separados por vírgula)")
@@ -538,6 +626,67 @@ client.on("interactionCreate", async interaction => {
     });
 
     return; // resposta já tratada dentro de iniciarCompraPix
+  }
+
+  // ── /produto ──────────────────────────────────────────────
+  if (interaction.isChatInputCommand() && interaction.commandName === "produto") {
+    if (!isAdmin(interaction.member))
+      return interaction.reply({ content: M.onlyAdmin, ephemeral: true });
+
+    const sub  = interaction.options.getSubcommand();
+    const pid  = interaction.options.getString("produto");
+    const prod = getProductById(pid);
+    if (!prod)
+      return interaction.reply({ content: "❌ Produto não encontrado.", ephemeral: true });
+
+    if (sub === "preco") {
+      const novoPreco = interaction.options.getString("valor").replace(".", ",");
+      prod.price = novoPreco;
+      return interaction.reply({
+        embeds: [new EmbedBuilder()
+          .setDescription(`✅ Preço de **${prod.name}** atualizado para **R$ ${novoPreco}**`)
+          .setColor(C.success)],
+        ephemeral: true,
+      });
+    }
+
+    if (sub === "nome") {
+      const novoNome = interaction.options.getString("valor");
+      const nomeAntigo = prod.name;
+      prod.name = novoNome;
+      return interaction.reply({
+        embeds: [new EmbedBuilder()
+          .setDescription(`✅ Nome atualizado: **${nomeAntigo}** → **${novoNome}**`)
+          .setColor(C.success)],
+        ephemeral: true,
+      });
+    }
+
+    if (sub === "banner") {
+      const url = interaction.options.getString("url");
+      prod.bannerUrl = url;
+      return interaction.reply({
+        embeds: [new EmbedBuilder()
+          .setTitle(`🖼️ Banner atualizado — ${prod.name}`)
+          .setImage(url)
+          .setColor(C.success)],
+        ephemeral: true,
+      });
+    }
+
+    if (sub === "info") {
+      return interaction.reply({
+        embeds: [new EmbedBuilder()
+          .setTitle(`📦 ${prod.name}`)
+          .addFields(
+            { name: "💰 Preço",   value: `R$ ${prod.price}`,              inline: true },
+            { name: "📦 Estoque", value: `${getStock(pid).length} itens`,  inline: true },
+            { name: "🖼️ Banner",  value: prod.bannerUrl || "padrão",       inline: false },
+          )
+          .setColor(C.info)],
+        ephemeral: true,
+      });
+    }
   }
 
   // ── /estoque ──────────────────────────────────────────────

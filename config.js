@@ -51,9 +51,9 @@ module.exports = {
   //  🆔 IDs DO DISCORD
   // ════════════════════════════════════════════════════════════
   IDS: {
-    guild:       "ID_DO_SEU_SERVIDOR",
-    adminRole:   "ID_DO_CARGO_ADMIN",
-    logChannel:  "ID_DO_CANAL_DE_LOGS",
+    guild:       "1523076619470635128",
+    adminRole:   "1523101343873630361",
+    logChannel:  "1523101568952696832",
     shopChannel: "",
   },
 
@@ -74,8 +74,8 @@ module.exports = {
   //  📋 MENU DROPDOWN
   // ════════════════════════════════════════════════════════════
   MENU: {
-    placeholder:        "Escolha uma opção",
-    placeholderEmoji:   "<:1514325534048391229:1523133745463300248>",
+    placeholder:        "Escolha o seu produto aqui",
+    placeholderEmoji:   "",
     headerText:         "Escolha uma das opções abaixo",
     headerEmoji:        "<:1514325534048391229:1523133745463300248>",
     defaultOptionEmoji: "1513896070252335124",
@@ -118,7 +118,7 @@ module.exports = {
       id:            "nitro_boost",
       name:          "Nitrada Garantia Boost",
       menuEmoji:     "1513896070252335124",
-      price:         "1,99",
+      price:         "2,99",
       bannerUrl:     "https://i.imgur.com/SUAIMAGEM.png",
       headerLine:    "<:e1:1523134969285840936><:e2:1523134967679418480><:e3:1523134965829734560><:e4:1523134964282163221><:e5:1523134963229130873><:e6:1523134961744482324><:e7:1523134960557494315>",
       title:         "Conta com N1tro",
@@ -147,7 +147,7 @@ module.exports = {
       id:            "nitro_1mes",
       name:          "Conta 1 Mês Nitro",
       menuEmoji:     "1513896070252335124",
-      price:         "1,44",
+      price:         "2,16",
       bannerUrl:     "",
       headerLine:    "<:e1:1523134969285840936><:e2:1523134967679418480><:e3:1523134965829734560><:e4:1523134964282163221><:e5:1523134963229130873><:e6:1523134961744482324><:e7:1523134960557494315>",
       title:         "Conta com N1tro — 1 Mês",
@@ -174,7 +174,7 @@ module.exports = {
       id:            "nitro_3meses",
       name:          "Conta 3 Meses Nitro",
       menuEmoji:     "1513896070252335124",
-      price:         "4,30",
+      price:         "6,45",
       bannerUrl:     "",
       headerLine:    "<:e1:1523134969285840936><:e2:1523134967679418480><:e3:1523134965829734560><:e4:1523134964282163221><:e5:1523134963229130873><:e6:1523134961744482324><:e7:1523134960557494315>",
       title:         "Conta com N1tro — 3 Meses",
@@ -201,7 +201,7 @@ module.exports = {
       id:            "nitro_1ano",
       name:          "Conta 1 Ano Nitro",
       menuEmoji:     "1513896070252335124",
-      price:         "5,41",
+      price:         "8,12",
       bannerUrl:     "",
       headerLine:    "<:e1:1523134969285840936><:e2:1523134967679418480><:e3:1523134965829734560><:e4:1523134964282163221><:e5:1523134963229130873><:e6:1523134961744482324><:e7:1523134960557494315>",
       title:         "Conta com N1tro — 1 Ano",
